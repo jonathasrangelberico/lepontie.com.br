@@ -1,0 +1,6 @@
+# robots.txt — https://lepontie.com.br
+# Todo o conteúdo público pode ser rastreado por buscadores e assistentes de IA.
+User-agent: *
+Allow: /
+
+Sitemap: https://lepontie.com.br/sitemap.xml
