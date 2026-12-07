@@ -1,11 +1,15 @@
 /*!
- * Aviso de cookies (LGPD / RGPD) + Google Analytics 4.
- * O GA só é carregado depois do "Aceitar"; quem recusa não recebe o script nem cookies do Google.
+ * Aviso de cookies (LGPD / RGPD) + Google Tag Manager (ou Google Analytics 4 direto).
+ * O GTM/GA só é carregado depois do "Aceitar"; quem recusa não recebe o script nem cookies do Google.
  * A escolha fica no localStorage ("cookie-consent") e pode ser revista por qualquer elemento
  * com o atributo data-cookie-prefs (ex.: link "Preferências de cookies" no rodapé).
  *
- * Uso: <script src="/js/cookie-consent.js" defer data-ga="G-XXXX" data-lang="pt-BR"
+ * Uso: <script src="/js/cookie-consent.js" defer data-gtm="GTM-XXXX" data-lang="pt-BR"
  *        data-bg="#fff" data-text="#111" data-accent="#0a5" data-accent-text="#fff"></script>
+ * data-gtm carrega o container do Google Tag Manager (o GA4 é configurado dentro dele);
+ * data-ga (sem data-gtm) carrega o GA4 direto pelo gtag.js.
+ * Eventos enviados antes do aceite (ex.: dataLayer.push({event: "lead_form"})) ficam na fila
+ * do dataLayer e o GTM os processa quando carregar.
  */
 (function () {
   "use strict";
@@ -13,6 +17,7 @@
   if (!me) return;
   var cfg = me.dataset;
   var GA = cfg.ga;
+  var GTM = cfg.gtm;
   var KEY = "cookie-consent";
   var T = cfg.lang === "pt-PT"
     ? {
@@ -36,18 +41,23 @@
     try { localStorage.setItem(KEY, v); } catch (e) {}
   }
 
-  function loadGA() {
-    if (!GA || window.__ccGaLoaded) return;
-    window.__ccGaLoaded = true;
+  function loadTags() {
+    if ((!GTM && !GA) || window.__ccTagsLoaded) return;
+    window.__ccTagsLoaded = true;
     window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
     // Consentimento só para estatísticas; publicidade fica negada.
     window.gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
-    window.gtag("js", new Date());
-    window.gtag("config", GA);
     var s = document.createElement("script");
     s.async = true;
-    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA);
+    if (GTM) {
+      window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+      s.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM);
+    } else {
+      window.gtag("js", new Date());
+      window.gtag("config", GA);
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA);
+    }
     document.head.appendChild(s);
   }
 
@@ -120,7 +130,7 @@
     var wasGranted = read() === "granted";
     save(v);
     hide();
-    if (v === "granted") return loadGA();
+    if (v === "granted") return loadTags();
     if (wasGranted) {
       // O GA já rodou nesta página: apaga os cookies e recarrega sem ele.
       clearGoogleCookies();
@@ -137,7 +147,7 @@
 
   function init() {
     var c = read();
-    if (c === "granted") loadGA();
+    if (c === "granted") loadTags();
     else if (c === null) setTimeout(show, 400);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

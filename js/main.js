@@ -125,6 +125,8 @@
       "*Ocasião:* " + ocasiao +
       (mensagem ? "\n*Sobre a peça:* " + mensagem : "");
 
+    // Lead para o GTM (evento lead_form → GA4 generate_lead); fica na fila do dataLayer até o aceite de cookies.
+    (window.dataLayer = window.dataLayer || []).push({ event: "lead_form" });
     window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(texto), "_blank", "noopener");
   });
 
